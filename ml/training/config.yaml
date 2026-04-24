@@ -1,0 +1,22 @@
+# Model Training Configuration
+model:
+  name: "MobileNetV2"
+  input_shape: [128, 128, 3]
+  weights: "imagenet"
+  dropout_rate: 0.4
+  dense_units: 256
+
+training:
+  batch_size: 32
+  epochs_initial: 10
+  epochs_fine_tune: 5
+  learning_rate_initial: 0.001
+  learning_rate_fine_tune: 0.00001
+  validation_split: 0.2
+
+paths:
+  dataset: "../../dataset/PlantVillage"
+  deploy_dir: "../../backend/models"
+  logs_dir: "../experiments/logs"
+  model_name: "plant_model_fast.h5"
+  classes_name: "classes.json"

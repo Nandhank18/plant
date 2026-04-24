@@ -1,0 +1,29 @@
+# Plant AI — Python Dependencies (CPU Optimized)
+# ==========================================
+
+# ── Web Framework ──────────────────────────
+fastapi==0.110.0
+pydantic-settings
+email-validator
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+
+# ── AI / Machine Learning ──────────────────
+# Standard TensorFlow for CPU usage
+tensorflow==2.10.0
+numpy<2.0.0
+pillow==10.2.0
+scikit-learn
+
+# ── Database ───────────────────────────────
+pymongo[srv]==4.6.2
+python-dotenv==1.0.1
+certifi
+
+# ── Authentication ─────────────────────────
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# ── Data Utilities ──────────────────────────
+kagglehub
+pyyaml

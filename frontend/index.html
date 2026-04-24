@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Plant AI — AI-powered plant disease detection. Upload a leaf photo for instant diagnosis, disease severity assessment, and expert treatment recommendations.">
+  <title>Plant AI | Smart Plant Health Detection</title>
+
+  <!-- Leaf emoji favicon (works everywhere without an image file) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- jsPDF for PDF report export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+<div class="layout">
+
+  <!-- ████████████████████  SIDEBAR  ████████████████████ -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Logo -->
+    <a class="logo" href="#" aria-label="Plant AI Home">
+      <div class="logo-icon">🌿</div>
+      <span class="logo-text">Plant<span>AI</span></span>
+    </a>
+
+    <!-- Server status indicator -->
+    <div class="server-status" id="serverStatus">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="status-label" id="statusLabel">Connecting…</span>
+    </div>
+
+    <!-- AI model badge -->
+    <div class="model-badge-wrap">
+      <span class="model-badge">🧠 MobileNetV2 · 128x128</span>
+    </div>
+
+    <!-- New Scan CTA -->
+    <button class="primary-btn" id="newScanBtn" onclick="newScan()" aria-label="Start a new plant scan">
+      <span>+</span> New Scan
+    </button>
+
+    <!-- Recent Scans label -->
+    <p class="sidebar-label">Recent Scans</p>
+
+    <!-- History list — populated by JS -->
+    <div id="historyList" role="list" aria-label="Recent scan history">
+      <p class="no-history">No scans yet</p>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <button class="ghost-btn" onclick="clearHistory()" aria-label="Clear all scan history">
+        🗑 Clear History
+      </button>
+      <p>Plant AI v5.1 · MobileNetV2</p>
+    </div>
+
+  </aside>
+
+  <!-- Mobile hamburger toggle (only visible on small screens) -->
+  <button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Toggle navigation menu" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+
+  <!-- Sidebar backdrop for mobile -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+  <!-- ████████████████████  MAIN  ████████████████████ -->
+  <main class="main" id="mainContent">
+
+    <!-- ── HERO HEADER ── -->
+    <header class="hero" role="banner">
+      <div class="hero-badge">🌿 Expert Plant Analysis</div>
+
+      <h1>Diagnose Your Plant's <span>Disease</span></h1>
+
+      <p>
+        Upload a clear photo of a plant leaf to get instant AI-powered disease diagnosis.
+        Identify fungal, bacterial, and viral infections across peppers, potatoes, and tomatoes
+        — with disease-specific treatment plans and severity assessment.
+      </p>
+
+      <!-- Live Stats Row -->
+      <div class="stats-row" role="region" aria-label="Platform statistics">
+        <div class="stat-chip">
+          🔬 <span class="stat-value" id="statScans">—</span>
+          <span class="stat-label">Total Scans</span>
+        </div>
+        <div class="stat-chip">
+          🌱 <span class="stat-value" id="statTop">—</span>
+          <span class="stat-label">Most Detected</span>
+        </div>
+        <div class="stat-chip">
+          🎯 <span class="stat-value" id="statAvg">—</span>
+          <span class="stat-label">Avg Accuracy</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── WORKSPACE ── -->
+    <div class="workspace">
+
+      <!-- Upload Zone -->
+      <div
+        class="upload-zone"
+        id="uploadBox"
+        role="button"
+        tabindex="0"
+        aria-label="Upload a plant leaf image. Supports JPG, PNG, WEBP up to 10MB."
+      >
+        <div class="upload-icon" aria-hidden="true">📷</div>
+        <h2>Drag &amp; Drop a Leaf Image</h2>
+        <p>or click anywhere to browse files from your device</p>
+        <span class="upload-hint">📂 Supports JPG, PNG, WEBP · Max 10 MB</span>
+      </div>
+
+      <!-- Image Preview -->
+      <div class="preview-wrap">
+        <img id="previewImage" class="preview hidden" alt="Uploaded leaf preview — analysed by Plant AI">
+      </div>
+
+      <!-- ══════════  RESULTS SECTION  ══════════ -->
+      <section id="resultSection" aria-label="Diagnosis results" aria-live="polite">
+
+        <!-- Summary Card -->
+        <div class="result-card" id="summaryCard">
+          <div class="result-top">
+            <div>
+              <div class="disease-name" id="diseaseName">Analysing…</div>
+              <div class="scan-time"    id="scanTime"></div>
+            </div>
+            <span class="severity-badge" id="severityBadge">Detecting…</span>
+          </div>
+
+          <!-- Confidence Progress -->
+          <div class="progress-meta">
+            <span class="progress-label">Detection Confidence</span>
+            <span class="progress-value" id="confidenceLabel">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-label="Detection confidence" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" id="progressBar"></div>
+          </div>
+        </div>
+
+        <!-- Info Grid — 4 detail cards -->
+        <div class="info-grid">
+          <div class="info-card">
+            <div class="info-card-label"><span class="card-icon" aria-hidden="true">🔬</span> Classification</div>
+            <div class="info-card-value" id="diseaseType">—</div>
+          </div>
+          <div class="info-card">
+            <div class="info-card-label"><span class="card-icon" aria-hidden="true">🌡️</span> Health Risk</div>
+            <div class="info-card-value" id="severity">—</div>
+          </div>
+          <div class="info-card">
+            <div class="info-card-label"><span class="card-icon" aria-hidden="true">💨</span> Spread Vector</div>
+            <div class="info-card-value" id="spread">—</div>
+          </div>
+          <div class="info-card">
+            <div class="info-card-label"><span class="card-icon" aria-hidden="true">💊</span> Recommended Action</div>
+            <div class="info-card-value" id="prevention">—</div>
+          </div>
+        </div>
+
+        <!-- Top-3 Probability Bars -->
+        <div class="top3-section" id="top3Section" style="display:none;" aria-label="Top 3 AI predictions">
+          <div class="section-title">📊 AI Prediction Confidence Matrix</div>
+          <div id="top3Bars"></div>
+        </div>
+
+        <!-- AI Advisory Chat Panel -->
+        <div class="ai-panel">
+          <div class="ai-header">
+            <div class="ai-avatar" aria-hidden="true">🤖</div>
+            <div>
+              <div class="ai-title">Botanical AI Advisor</div>
+              <div class="ai-subtitle">Comprehensive Health Assessment</div>
+            </div>
+          </div>
+          <div class="chat-box" role="log" aria-live="polite">
+            <div class="chat-msg" id="aiChatMsg">Waiting for scan…</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions-row">
+          <button class="action-btn primary-btn" id="downloadPdfBtn" onclick="downloadPDF()" aria-label="Download PDF report">
+            📄 Export PDF Report
+          </button>
+          <button class="action-btn" onclick="newScan()" aria-label="Start a new scan">
+            🔄 Scan Another Plant
+          </button>
+        </div>
+
+      </section>
+    </div><!-- /workspace -->
+  </main>
+</div>
+
+<!-- Toast Notification Container -->
+<div id="toastContainer" role="status" aria-live="polite"></div>
+
+<!-- Hidden File Input -->
+<input type="file" id="fileInput" hidden accept="image/*" aria-label="Choose leaf image file">
+
+<!-- Clear History Confirmation Modal -->
+<div class="modal-overlay hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-icon" aria-hidden="true">🗑️</div>
+    <h3 class="modal-title" id="modalTitle">Clear History</h3>
+    <p class="modal-text">Are you sure you want to delete all local scan history? This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="modal-btn-cancel" onclick="closeModal()" aria-label="Cancel — keep history">Cancel</button>
+      <button class="modal-btn-confirm" onclick="confirmClearHistory()" aria-label="Confirm delete all history">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
